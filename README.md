@@ -67,63 +67,6 @@ Event-Finder/
 │
 └── README.md
 ```
-
-## ⚙️ Installation and Setup
-
-### 1. Clone the Repository
-
-```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-```
-
-### 2. Navigate to the Project Folder
-
-```bash
-cd Event-Finder
-```
-
-### 3. Create a Virtual Environment
-
-```bash
-python -m venv venv
-```
-
-### 4. Activate Virtual Environment
-
-Windows:
-
-```bash
-venv\Scripts\activate
-```
-
-### 5. Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 6. Configure API Key
-
-Create a `.env` file and add your Ticketmaster API key:
-
-```env
-TICKETMASTER_API_KEY=your_api_key
-```
-
-Configure your Python application to read the key from the environment.
-
-### 7. Run the Application
-
-```bash
-python app.py
-```
-
-### 8. Open in Browser
-
-```text
-http://127.0.0.1:5000/
-```
-
 ## 📊 Data Source
 
 This application uses the Ticketmaster Discovery API to retrieve event information.
