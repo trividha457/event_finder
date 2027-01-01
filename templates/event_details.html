@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <div class="event-detail">
+    <h2>{{ event.name }}</h2>
+    <p><strong>Venue:</strong> {{ event.venue }}</p>
+    <p><strong>Address:</strong> {{ event.city }}, {{ event.pincode }}</p>
+    <p><strong>Category:</strong> {{ event.category }}</p>
+    <p><strong>Date:</strong> {{ event.date }}</p>
+    <p><strong>Time:</strong> {{ event.time }}</p>
+    <p><strong>Organizer:</strong> {{ event.organizer }}</p>
+
+    <!-- Map placeholder (you can later plug in Google Maps / Leaflet) -->
+    <h3>Location on Map</h3>
+    <div class="map-placeholder">
+      Map would show: {{ event.city }} ({{ event.latitude }}, {{ event.longitude }})
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Event Finder</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header>
+    <h1>Event Finder</h1>
+    {% if current_user.is_authenticated %}
+      <span>Welcome, {{ current_user.name }} | <a href="{{ url_for('logout') }}">Logout</a></span>
+    {% endif %}
+  </header>
+
+  <nav>
+    <a href="{{ url_for('index') }}">Home</a>
+    {% if not current_user.is_authenticated %}
+      <a href="{{ url_for('login') }}">Login</a>
+      <a href="{{ url_for('signup') }}">Sign Up</a>
+    {% endif %}
+  </nav>
+
+  <main>
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="messages">
+          {% for m in messages %}
+            <p class="alert">{{ m }}</p>
+          {% endfor  %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

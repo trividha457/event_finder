@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}Home - EventFinder{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <div class="hero-content">
+        <h1>Discover Amazing Events Near You</h1>
+        <p>Find concerts, conferences, workshops, and more</p>
+        
+        <div class="search-container">
+            <div class="location-detect" id="locationDetect">
+                <i class="fas fa-map-marker-alt"></i>
+                <span>Detecting location...</span>
+            </div>
+            <input type="text" id="searchInput" placeholder="Search events, cities...">
+            <button id="searchBtn" class="btn-primary">
+                <i class="fas fa-search"></i> Search
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="events-section">
+    <div class="section-header">
+        <h2>Upcoming Events</h2>
+        <div class="section-tabs">
+            <button class="tab active" data-tab="all">All Events</button>
+            <button class="tab" data-tab="favorites">Favorites</button>
+        </div>
+    </div>
+    
+    <div class="events-grid" id="eventsGrid">
+        <div class="loading">
+            <i class="fas fa-spinner fa-spin"></i>
+            Loading events...
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentLocation = '';
+let currentTab = 'all';
+
+// Get user's location
+if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+        position => {
+            getLocationName(position.coords.latitude, position.coords.longitude);
+        },
+        () => {
+            document.getElementById('locationDetect').textContent = 'Use current location';
+        }
+    );
+}
+
+async function getLocationName(lat, lng) {
+    try {
+        const response = await fetch(`/api/location?lat=${lat}&lng=${lng}`);
+        const data = await response.json();
+        currentLocation = `${data.city}, ${data.country}`;
+        document.getElementById('locationDetect').innerHTML = `
+            <i class="fas fa-map-marker-alt"></i>
+            ${currentLocation}
+        `;
+        loadEvents();
+    } catch (error) {
+        console.error('Location error:', error);
+    }
+}
+
+// Search and load events
+document.getElementById('searchBtn').addEventListener('click', loadEvents);
+document.getElementById('searchInput').addEventListener('keypress', e => {
+    if (e.key === 'Enter') loadEvents();
+});
+
+async function loadEvents(query = null) {
+    const searchQuery = query || document.getElementById('searchInput').value;
+    const loading = document.querySelector('.loading');
+    loading.style.display = 'flex';
+    
+    try {
+        const params = new URLSearchParams({
+            q: searchQuery || '',
+            location: currentLocation || '',
+            page: 1
+        });
+        
+        const response = await fetch(`/api/events?${params}`);
+        const events = await response.json();
+        
+        displayEvents(events);
+    } catch (error) {
+        console.error('Error loading events:', error);
+        document.getElementById('eventsGrid').innerHTML = `
+            <div class="no-events">
+                <i class="fas fa-exclamation-triangle"></i>
+                <p>No events found. Try different search terms.</p>
+            </div>
+        `;
+    } finally {
+        loading.style.display = 'none';
+    }
+}
+
+function displayEvents(events) {
+    const grid = document.getElementById('eventsGrid');
+    
+    if (events.length === 0) {
+        grid.innerHTML = `
+            <div class="no-events">
+                <i class="fas fa-calendar-times"></i>
+                <p>No events found for your search.</p>
+                <button onclick="loadEvents()" class="btn-primary">Try Again</button>
+            </div>
+        `;
+        return;
+    }
+    
+    grid.innerHTML = events.map(event => `
+        <div class="event-card" data-event-id="${event.id}">
+            <div class="event-image">
+                <img src="${event.image}" alt="${event.name}" onerror="this.src='/static/images/default-event.jpg'">
+                <div class="event-badge">${event.source}</div>
+                <button class="favorite-btn" onclick="toggleFavorite('${event.id}', '${event.name}', '${event.image}')">
+                    <i class="fas fa-heart"></i>
+                </button>
+            </div>
+            <div class="event-info">
+                <h3>${event.name}</h3>
+                <div class="event-meta">
+                    <span class="date"><i class="fas fa-calendar"></i> ${event.date}</span>
+                    <span class="time"><i class="fas fa-clock"></i> ${event.time}</span>
+                </div>
+                <div class="event-location">
+                    <i class="fas fa-map-marker-alt"></i>
+                    ${event.location}
+                </div>
+                <div class="event-price">${event.price}</div>
+                <a href="${event.url}" target="_blank" class="btn-primary">Get Tickets</a>
+            </div>
+        </div>
+    `).join('');
+}
+
+// Favorite functionality
+async function toggleFavorite(eventId, eventName, eventImage) {
+    try {
+        const response = await fetch('/api/favorite', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                event_id: eventId,
+                event_name: eventName,
+                event_image: eventImage
+            })
+        });
+        
+        const data = await response.json();
+        updateFavoriteCount(data.count);
+        
+        const btn = event.target.closest('.favorite-btn');
+        btn.querySelector('i').classList.toggle('active');
+    } catch (error) {
+        console.error('Favorite error:', error);
+    }
+}
+
+function updateFavoriteCount(count) {
+    document.getElementById('favCountNum').textContent = count;
+}
+
+// Load favorite count on page load
+fetch('/api/favorites/count')
+    .then(res => res.json())
+    .then(data => updateFavoriteCount(data.count));
+
+// Tab functionality
+document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        document.querySelector('.tab.active').classList.remove('active');
+        tab.classList.add('active');
+        currentTab = tab.dataset.tab;
+        // Implement favorites tab logic here
+    });
+});
+</script>
+{% endblock %}
