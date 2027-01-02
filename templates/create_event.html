@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Create Event - Event Finder{% endblock %}
+
+{% block content %}
+  <section class="page-heading compact">
+    <div>
+      <span class="eyebrow">Host an experience</span>
+      <h1>Create an event</h1>
+      <p>Add event details for the community. Required fields are marked with *</p>
+    </div>
+  </section>
+
+  <form method="post" class="form-card event-form">
+    <div class="field full">
+      <label for="name">Event name *</label>
+      <input id="name" name="name" value="{{ event.name or '' }}" required />
+    </div>
+    <div class="field">
+      <label for="city">City *</label>
+      <input id="city" name="city" value="{{ event.city or '' }}" required />
+    </div>
+    <div class="field">
+      <label for="pincode">Pincode</label>
+      <input id="pincode" name="pincode" value="{{ event.pincode or '' }}" />
+    </div>
+    <div class="field">
+      <label for="category">Category</label>
+      <input id="category" name="category" value="{{ event.category or '' }}" placeholder="Music, Workshop, Sports..." />
+    </div>
+    <div class="field">
+      <label for="date">Date *</label>
+      <input id="date" name="date" type="date" value="{{ event.date or '' }}" required />
+    </div>
+    <div class="field">
+      <label for="time">Time *</label>
+      <input id="time" name="time" type="time" value="{{ event.time or '' }}" required />
+    </div>
+    <div class="field full">
+      <label for="venue">Venue *</label>
+      <input id="venue" name="venue" value="{{ event.venue or '' }}" required />
+    </div>
+    <div class="field">
+      <label for="organizer">Organizer *</label>
+      <input id="organizer" name="organizer" value="{{ event.organizer or '' }}" required />
+    </div>
+    <div class="field">
+      <label for="latitude">Latitude</label>
+      <input id="latitude" name="latitude" value="{{ event.latitude or '' }}" />
+    </div>
+    <div class="field">
+      <label for="longitude">Longitude</label>
+      <input id="longitude" name="longitude" value="{{ event.longitude or '' }}" />
+    </div>
+    <div class="form-actions full">
+      <button type="submit" class="button button-primary">Create event</button>
+      <a href="{{ url_for('index') }}" class="button button-secondary">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

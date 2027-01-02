@@ -1,4 +1,6 @@
 import os
+import csv
+from datetime import date, timedelta
 import requests
 import pandas as pd
 from flask import Flask, render_template, request, redirect, url_for, flash
@@ -32,6 +34,11 @@ def load_user(email):
 
 # --- TICKETMASTER API KEY (your Consumer Key) ---
 TICKETMASTER_API_KEY = "xJSCfp7EOAhF5ZlZ4xIssMPA8KpX6GYO"  # your key
+EVENTS_CSV = os.path.join(os.path.dirname(__file__), "events.csv")
+EVENT_FIELDS = [
+    "name", "city", "pincode", "category", "date", "time", "venue",
+    "organizer", "latitude", "longitude"
+]
 
 
 def ticketmaster_to_df(events_data):
@@ -76,9 +83,9 @@ def load_events_from_api(city="", date_filter=""):
         params["startDateTime"] = today + "T00:00:00Z"
         params["endDateTime"] = next7 + "T23:59:59Z"
     elif date_filter == "next14days":
-        next7 = (pd.Timestamp.next7days() + pd.Timedelta(days=7)).date().isoformat()
+        next14 = (pd.Timestamp.today() + pd.Timedelta(days=14)).date().isoformat()
         params["startDateTime"] = today + "T00:00:00Z"
-        params["endDateTime"] = next7 + "T23:59:59Z"
+        params["endDateTime"] = next14 + "T23:59:59Z"
 
 
     try:
@@ -91,6 +98,40 @@ def load_events_from_api(city="", date_filter=""):
     return pd.DataFrame(columns=["name", "city", "venue", "date", "time", "ticket_url"])
 
 
+def load_local_events(city="", date_filter=""):
+    events = []
+    if not os.path.exists(EVENTS_CSV):
+        return events
+
+    with open(EVENTS_CSV, newline="", encoding="utf-8") as csv_file:
+        for row in csv.DictReader(csv_file):
+            event_date = row.get("date", "")
+            if city and row.get("city", "").lower() != city.lower():
+                continue
+            if date_filter == "today" and event_date != date.today().isoformat():
+                continue
+            if date_filter in ("next7days", "next14days"):
+                try:
+                    parsed_date = date.fromisoformat(event_date)
+                except ValueError:
+                    continue
+                days = 7 if date_filter == "next7days" else 14
+                if not date.today() <= parsed_date <= date.today() + timedelta(days=days):
+                    continue
+            events.append({
+                "name": row.get("name", "No name"),
+                "city": row.get("city", "Unknown"),
+                "venue": row.get("venue", "Unknown"),
+                "date": event_date,
+                "time": row.get("time", "No time"),
+                "ticket_url": "",
+                "source": "Created",
+                "category": row.get("category", ""),
+                "organizer": row.get("organizer", ""),
+            })
+    return events
+
+
 @app.route("/")
 @login_required
 def index():
@@ -99,12 +140,39 @@ def index():
     date_filter = request.args.get("date_filter", "").strip()
 
     df = load_events_from_api(city=city, date_filter=date_filter)
+    api_events = df.to_dict(orient="records")
+    for event in api_events:
+        event["source"] = "Ticketmaster"
+    local_events = load_local_events(city=city, date_filter=date_filter)
 
     return render_template(
         "index.html",
-        events=df.to_dict(orient="records"),
+        events=local_events + api_events,
         user=current_user
     )
+
+
+@app.route("/create-event", methods=["GET", "POST"])
+@login_required
+def create_event():
+    if request.method == "POST":
+        event = {field: request.form.get(field, "").strip() for field in EVENT_FIELDS}
+        required = ["name", "city", "date", "time", "venue", "organizer"]
+        missing = [field for field in required if not event[field]]
+        if missing:
+            flash("Please complete all required event fields.")
+            return render_template("create_event.html", event=event)
+
+        file_exists = os.path.exists(EVENTS_CSV)
+        with open(EVENTS_CSV, "a", newline="", encoding="utf-8") as csv_file:
+            writer = csv.DictWriter(csv_file, fieldnames=EVENT_FIELDS)
+            if not file_exists or os.path.getsize(EVENTS_CSV) == 0:
+                writer.writeheader()
+            writer.writerow(event)
+
+        flash("Event created successfully.")
+        return redirect(url_for("index", city=event["city"]))
+    return render_template("create_event.html", event={})
 
 
 @app.route("/login", methods=["GET", "POST"])

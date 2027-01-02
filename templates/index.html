@@ -1,46 +1,69 @@
 {% extends "base.html" %}
 
+{% block title %}Discover Events - Event Finder{% endblock %}
+
 {% block content %}
+  <section class="page-heading">
+    <div>
+      <span class="eyebrow">Explore India</span>
+      <h1>Find your next experience</h1>
+      <p>Search live Ticketmaster events and community-created events in one place.</p>
+    </div>
+  </section>
+
   <div class="search-panel">
-    <form method="get">
-      <label>City (India):</label>
-      <select name="city">
-        <option value="">All India</option>
-        <option value="Hyderabad" {% if request.args.get('city') == "Hyderabad" %}selected{% endif %}>Hyderabad</option>
-        <option value="Vijayawada" {% if request.args.get('city') == "Vijayawada" %}selected{% endif %}>Vijayawada</option>
-        <option value="Guntur" {% if request.args.get('city') == "Guntur" %}selected{% endif %}>Guntur</option>
-        <option value="Bangalore" {% if request.args.get('city') == "Bangalore" %}selected{% endif %}>Bangalore</option>
-        <option value="Delhi" {% if request.args.get('city') == "Delhi" %}selected{% endif %}>Delhi</option>
-        <option value="Chennai" {% if request.args.get('city') == "Chennai" %}selected{% endif %}>Chennai</option>
-        <option value="Mumbai" {% if request.args.get('city') == "Mumbai" %}selected{% endif %}>Mumbai</option>
-      </select>
-
-      <label>Date:</label>
-      <select name="date_filter">
-        <option value="">Any</option>
-        <option value="today" {% if request.args.get('date_filter') == "today" %}selected{% endif %}>Today</option>
-        <option value="next7days" {% if request.args.get('date_filter') == "next7days" %}selected{% endif %}>Next 7 days</option>
-                <option value="next7days" {% if request.args.get('date_filter') == "next14days" %}selected{% endif %}>Next 14 days</option>
-
-      </select>
-
-      <button type="submit">Search</button>
+    <form method="get" class="search-form">
+      <div class="field">
+        <label for="city">City</label>
+        <select id="city" name="city">
+          <option value="">All India</option>
+          {% for city in ["Hyderabad", "Vijayawada", "Guntur", "Bangalore", "Delhi", "Chennai", "Mumbai"] %}
+            <option value="{{ city }}" {% if request.args.get('city') == city %}selected{% endif %}>{{ city }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="date_filter">Date</label>
+        <select id="date_filter" name="date_filter">
+          <option value="">Any date</option>
+          <option value="today" {% if request.args.get('date_filter') == "today" %}selected{% endif %}>Today</option>
+          <option value="next7days" {% if request.args.get('date_filter') == "next7days" %}selected{% endif %}>Next 7 days</option>
+          <option value="next14days" {% if request.args.get('date_filter') == "next14days" %}selected{% endif %}>Next 14 days</option>
+        </select>
+      </div>
+      <button type="submit" class="button button-primary">Search events</button>
     </form>
   </div>
 
+  <div class="section-title">
+    <h2>Events near you</h2>
+    <span>{{ events|length }} results</span>
+  </div>
   <div class="events-grid">
     {% for e in events %}
       <div class="event-card">
+        <div class="event-card-top">
+          <span class="source-badge source-{{ e.source|lower }}">{{ e.source }}</span>
+          {% if e.category %}<span class="category">{{ e.category }}</span>{% endif %}
+        </div>
         <h3>{{ e.name }}</h3>
-        <p><strong>City:</strong> {{ e.city }}</p>
-        <p><strong>Venue:</strong> {{ e.venue }}</p>
-        <p><strong>Date:</strong> {{ e.date }}</p>
-        <p><strong>Time:</strong> {{ e.time }}</p>
-        <a href="{{ e.ticket_url or '#' }}" target="_blank">Buy tickets / More info</a>
+        <div class="event-meta">
+          <p><span>Date</span>{{ e.date }}</p>
+          <p><span>Time</span>{{ e.time }}</p>
+        </div>
+        <p class="event-location">{{ e.venue }}, {{ e.city }}</p>
+        {% if e.ticket_url %}
+          <a class="card-link" href="{{ e.ticket_url }}" target="_blank" rel="noopener">Buy tickets / More info</a>
+        {% else %}
+          <span class="card-link muted-link">Community event</span>
+        {% endif %}
       </div>
     {% endfor %}
     {% if events|length == 0 %}
-      <p>No events found in India for your filters.</p>
+      <div class="empty-state">
+        <h3>No events found</h3>
+        <p>Try another city or date range.</p>
+      </div>
     {% endif %}
   </div>
 {% endblock %}

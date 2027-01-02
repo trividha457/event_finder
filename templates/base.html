@@ -2,19 +2,23 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Event Finder</title>
+  <title>{% block title %}Event Finder{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
 </head>
 <body>
   <header>
-    <h1>Event Finder</h1>
+    <a class="brand" href="{{ url_for('index') }}">Event Finder</a>
     {% if current_user.is_authenticated %}
-      <span>Welcome, {{ current_user.name }} | <a href="{{ url_for('logout') }}">Logout</a></span>
+      <span>Welcome, {{ current_user.name }}</span>
     {% endif %}
   </header>
 
   <nav>
-    <a href="{{ url_for('index') }}">Home</a>
+    <a href="{{ url_for('index') }}">Discover</a>
+    {% if current_user.is_authenticated %}
+      <a href="{{ url_for('create_event') }}">Create Event</a>
+      <a href="{{ url_for('logout') }}">Logout</a>
+    {% endif %}
     {% if not current_user.is_authenticated %}
       <a href="{{ url_for('login') }}">Login</a>
       <a href="{{ url_for('signup') }}">Sign Up</a>
